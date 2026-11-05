@@ -19,6 +19,7 @@
 
 [Tecnologias](#-tecnologias) •
 [Como executar](#-como-executar) •
+[Variáveis de ambiente](#-variáveis-de-ambiente) •
 [Rotas](#-rotas) •
 [Banco de dados](#-banco-de-dados) •
 [Estrutura](#-estrutura-do-projeto)
@@ -28,13 +29,14 @@
 ---
 
 > [!NOTE]
-> **Em desenvolvimento:** o servidor, a conexão com o banco e as migrations já estão prontos. As rotas de transações ainda não foram criadas.
+> **Em desenvolvimento:** o servidor, a conexão com o banco, as migrations e a validação das variáveis de ambiente já estão prontos. A criação de transações já funciona, e as demais rotas ainda estão sendo construídas.
 
 > ### 🧰 Tecnologias
 
 - [Node.js](https://nodejs.org/) e [TypeScript](https://www.typescriptlang.org/)
 - [Fastify](https://fastify.dev/): servidor HTTP
 - [Knex](https://knexjs.org/): query builder e migrations
+- [Zod](https://zod.dev/): validação das variáveis de ambiente e dos dados das requisições
 - [SQLite](https://www.sqlite.org/): banco de dados
 - [tsx](https://tsx.is/): execução do TypeScript em desenvolvimento
 - [ESLint](https://eslint.org/) e [Prettier](https://prettier.io/): qualidade e formatação do código
@@ -50,20 +52,32 @@
 # 1. Instale as dependências
 pnpm install
 
-# 2. Crie o banco e aplique as migrations
+# 2. Crie o arquivo .env (veja a seção "Variáveis de ambiente")
+
+# 3. Crie o banco e aplique as migrations
 pnpm knex migrate:latest
 
-# 3. Inicie o servidor em modo de desenvolvimento
+# 4. Inicie o servidor em modo de desenvolvimento
 pnpm dev
 ```
 
-O servidor fica disponível em `http://localhost:3000`.
+O servidor fica disponível em `http://localhost:<PORT>`, usando a porta definida no `.env`.
 
-Para usar outra porta, defina a variável `PORT` ao iniciar:
+> ### 🔐 Variáveis de ambiente
 
-```bash
-PORT=3333 pnpm dev
+Crie um arquivo `.env` na raiz do projeto. O servidor não inicia se `DATABASE_URL` ou `PORT` estiverem ausentes, ou se `NODE_ENV` tiver um valor inválido.
+
+```env
+DATABASE_URL="./db/app.db"
+PORT=3333
+NODE_ENV="development"
 ```
+
+| Variável       | Descrição                                                              |
+| -------------- | ---------------------------------------------------------------------- |
+| `DATABASE_URL` | Obrigatória. Caminho do arquivo SQLite                                 |
+| `PORT`         | Obrigatória. Porta do servidor                                         |
+| `NODE_ENV`     | Opcional. `development`, `test` ou `production` (padrão: `production`) |
 
 > ### 📜 Scripts
 
@@ -77,13 +91,32 @@ PORT=3333 pnpm dev
 
 > ### 🧭 Rotas
 
-| Método | Rota     | Descrição                                                               |
-| ------ | -------- | ----------------------------------------------------------------------- |
-| `GET`  | `/hello` | Rota de teste: lista as tabelas e os índices do banco (`sqlite_schema`) |
+| Método | Rota            | Descrição                 |
+| ------ | --------------- | ------------------------- |
+| `GET`  | `/`             | Lista todas as transações |
+| `POST` | `/transactions` | Cria uma transação        |
+
+**`POST /transactions`**
+
+```json
+{
+    "title": "Salário",
+    "amount": 5000,
+    "type": "credit"
+}
+```
+
+| Campo    | Tipo     | Descrição                                                    |
+| -------- | -------- | ------------------------------------------------------------ |
+| `title`  | `string` | Título da transação                                          |
+| `amount` | `number` | Valor da transação                                           |
+| `type`   | `string` | `credit` ou `debit`. Débitos são salvos com o valor negativo |
+
+Em caso de sucesso, responde `201` sem corpo.
 
 > ### 💾 Banco de dados
 
-O banco é um arquivo SQLite em `db/app.db`, criado ao rodar as migrations e ignorado pelo Git.
+O banco é um arquivo SQLite no caminho definido em `DATABASE_URL`, criado ao rodar as migrations. O caminho `db/app.db` é ignorado pelo Git.
 
 > ### 🧾 Tabela `transactions`
 
@@ -120,8 +153,13 @@ pnpm knex migrate:list
 ├── db/
 │   └── migrations/     # Migrations do Knex
 ├── src/
+│   ├── env/
+│   │   └── index.ts    # Validação das variáveis de ambiente
+│   ├── routes/
+│   │   └── transactions.ts # Rotas de transações
 │   ├── database.ts     # Configuração e conexão do Knex
-│   └── server.ts       # Servidor Fastify e rotas
+│   └── server.ts       # Servidor Fastify
+├── .env.example        # Modelo das variáveis de ambiente
 ├── eslint.config.mjs   # Configuração do ESLint
 ├── knexfile.ts         # Configuração usada pela CLI do Knex
 ├── .prettierrc.json    # Configuração do Prettier
