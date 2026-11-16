@@ -1,4 +1,13 @@
+# Dependecies
 node_modules
+
+# Enviroment
 .env
 .env.test
-db/app.db
+
+# Database
+db/*.db
+
+
+# Build
+build
