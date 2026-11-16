@@ -3,6 +3,9 @@
     "version": "1.0.0",
     "description": "",
     "main": "index.js",
+    "engines": {
+        "node": ">=24"
+    },
     "scripts": {
         "dev": "tsx watch src/server.ts",
         "build": "tsup --out-dir build",
@@ -20,6 +23,7 @@
         "dotenv": "^18.0.9",
         "fastify": "^5.12.8",
         "knex": "^3.3.0",
+        "pg": "^8.23.1",
         "sqlite3": "^6.0.1",
         "zod": "^4.6.7"
     },
